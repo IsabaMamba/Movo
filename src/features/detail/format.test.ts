@@ -158,6 +158,16 @@ describe('actionNote', () => {
       'Está llena: entras a la lista de espera.',
     );
   });
+  it('keeps the cancel reminder when going and full together', () => {
+    expect(actionNote(state({ going: true, full: true }))).toBe(
+      'Puedes cancelar hasta la hora de salida.',
+    );
+  });
+  it('says full even when a positive count is left', () => {
+    expect(actionNote(state({ full: true, left: 3 }))).toBe(
+      'Está llena: entras a la lista de espera.',
+    );
+  });
   it('counts the places, singular and plural', () => {
     expect(actionNote(state({ left: 3 }))).toBe('Quedan 3 lugares.');
     expect(actionNote(state({ left: 1 }))).toBe('Quedan 1 lugar.');

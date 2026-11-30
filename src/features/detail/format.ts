@@ -10,25 +10,25 @@
 import { UNCAPPED_REFERENCE } from '../../theme';
 import type { SkillLevel } from '../../types/database';
 
-export const TZ = 'America/Costa_Rica';
-export const DAY = new Intl.DateTimeFormat('es-CR', {
+const TZ = 'America/Costa_Rica';
+const DAY = new Intl.DateTimeFormat('es-CR', {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
   timeZone: TZ,
 });
-export const CLOCK = new Intl.DateTimeFormat('es-CR', {
+const CLOCK = new Intl.DateTimeFormat('es-CR', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
   timeZone: TZ,
 });
-export const SKILL: Record<string, string> = {
+const SKILL: Record<string, string> = {
   beginner: 'Principiante',
   intermediate: 'Intermedio',
   advanced: 'Avanzado',
 };
-export const AVATAR_TINTS = ['#FFC56B', '#FF9F45', '#F3E6D2', '#F0644F'];
+const AVATAR_TINTS = ['#FFC56B', '#FF9F45', '#F3E6D2', '#F0644F'];
 const ALL_LEVELS = 'Todos los niveles';
 
 /** «Dom 11 oct». */
@@ -72,7 +72,7 @@ export function scaleLine(max: number | null): string {
 
 /** Avatar background, cycling four tints. */
 export function avatarTint(index: number): string {
-  return AVATAR_TINTS[index % 4] ?? AVATAR_TINTS[0] ?? '#FFC56B';
+  return AVATAR_TINTS[index % AVATAR_TINTS.length] ?? '#FFC56B';
 }
 
 /** Initials stand in until avatars are uploaded; there is no storage bucket yet. */

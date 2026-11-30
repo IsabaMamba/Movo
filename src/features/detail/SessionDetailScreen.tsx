@@ -311,6 +311,7 @@ export function SessionDetailScreen() {
     full,
     left,
   };
+  const label = actionLabel(action);
 
   const point = pointOf(activity.location.geog);
   const level = levelText(band ? difficultyLabel[band] : null, activity.skill);
@@ -726,7 +727,7 @@ export function SessionDetailScreen() {
           <View style={s.bottomRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={actionLabel(action)}
+              accessibilityLabel={label}
               accessibilityHint={actionHint(action)}
               aria-disabled={busy}
               disabled={busy}
@@ -739,7 +740,7 @@ export function SessionDetailScreen() {
               ]}
             >
               <Text style={[s.actionText, (going || waiting) && s.actionTextSecondary]}>
-                {actionLabel(action)}
+                {label}
               </Text>
             </Pressable>
             {point && (
