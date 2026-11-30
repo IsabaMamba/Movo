@@ -1,10 +1,9 @@
 /**
- * What the session detail screen says about a session, as pure functions.
- *
- * These decisions used to live inline in SessionDetailScreen.tsx, where the
- * only way to check them was to render the screen. Here they take plain
- * values and return the text the person reads, so the day in Costa Rica time,
- * the level, the places left and the avatar letters are pinned by tests.
+ * Every word the session detail screen chooses from state, as pure functions:
+ * the day and hours in Costa Rica time, the length, the level, the places
+ * left, the avatar letters, and what the main button and the note under it
+ * say. They take plain values and return the text the person reads, so tests
+ * can pin it without rendering the screen.
  */
 
 import { UNCAPPED_REFERENCE } from '../../theme';
@@ -31,13 +30,13 @@ const SKILL: Record<string, string> = {
 const AVATAR_TINTS = ['#FFC56B', '#FF9F45', '#F3E6D2', '#F0644F'];
 const ALL_LEVELS = 'Todos los niveles';
 
-/** «Dom 11 oct». */
+/** «Dom 11 oct», in Costa Rica time whatever the device's timezone. */
 export function dayLabel(iso: string): string {
   const text = DAY.format(new Date(iso)).replace(/[.,]/g, '');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** «Mar 10 nov · 18:00 a 19:00». */
+/** «Mar 10 nov · 18:00 a 19:00», in Costa Rica time. */
 export function whenTitle(startsAt: string, endsAt: string): string {
   return `${dayLabel(startsAt)} · ${CLOCK.format(new Date(startsAt))} a ${CLOCK.format(new Date(endsAt))}`;
 }
@@ -48,7 +47,11 @@ export function durationLine(startsAt: string, endsAt: string): string {
   return `Dura ${Math.round(ms / 60000)} min.`;
 }
 
-/** The difficulty band wins, then the skill, then «Todos los niveles». */
+/**
+ * The difficulty band wins, then the skill, then «Todos los niveles». The
+ * inner fallback cannot run for a typed SkillLevel; it is there so a value
+ * the database might send outside the union reads as all levels, not blank.
+ */
 export function levelText(bandLabel: string | null, skill: SkillLevel): string {
   return bandLabel ?? (skill !== 'any' ? (SKILL[skill] ?? ALL_LEVELS) : ALL_LEVELS);
 }
@@ -70,12 +73,19 @@ export function scaleLine(max: number | null): string {
     : `Cupo de ${max}`;
 }
 
-/** Avatar background, cycling four tints. */
+/** Avatar background by position, cycling AVATAR_TINTS. */
 export function avatarTint(index: number): string {
   return AVATAR_TINTS[index % AVATAR_TINTS.length] ?? '#FFC56B';
 }
 
-/** Initials stand in until avatars are uploaded; there is no storage bucket yet. */
+/**
+ * First letter of the first two words: «Ana María de la Cruz» → «AM». A
+ * leading space counts as an empty first word (« Ana María» → «A»).
+ *
+ * Deliberately not `initials()` from lib/profile, which takes the first and
+ * last word («AC») and gives «·» for an empty name: using it would change
+ * what this screen shows. Unify the two once the product picks one.
+ */
 export function detailInitials(name: string): string {
   return name
     .split(/\s+/)
@@ -84,14 +94,22 @@ export function detailInitials(name: string): string {
     .join('');
 }
 
-/** What the main button needs to know to decide its text. */
+/**
+ * What the main button, its hint and the note under it decide from. `full`
+ * and `left` are expected to come from `isFull` and `spotsLeft` on the same
+ * session, so `full` means `left === 0`.
+ */
 export interface ActionState {
+  /** Only the label reads it. */
   signedIn: boolean;
+  /** A join or leave request is in flight. Only the label reads it. */
   busy: boolean;
   going: boolean;
   waiting: boolean;
+  /** A series taken whole only (0053): joined from the series page. */
   wholeOnly: boolean;
   full: boolean;
+  /** Places left; null when the session has no cap. Only the note reads it. */
   left: number | null;
 }
 
@@ -113,9 +131,14 @@ export function actionLabel(state: ActionState): string {
 }
 
 /**
- * The label names the button; the hint names what it costs. Leaving frees a
- * place somebody else can take, and a full session hands you a waitlist
- * position rather than a spot. It does not depend on being signed in or busy.
+ * The label names the button; the hint names what the tap costs, because the
+ * label does not say it and the confirmation only arrives after the tap.
+ * Leaving frees a place somebody else can take, leaving the waitlist loses
+ * your position, a full session hands you a waitlist position rather than a
+ * spot, and a whole-series session is joined from the series page.
+ *
+ * The hint ignores `signedIn` and `busy`: a signed-out visitor still hears
+ * what joining would mean.
  */
 export function actionHint(state: ActionState): string | undefined {
   return state.wholeOnly && !state.going && !state.waiting

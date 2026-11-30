@@ -73,12 +73,15 @@ describe('avatars', () => {
       '#FFC56B',
     ]);
   });
-  it('takes the first letter of the first two words, as the screen always did', () => {
+  it('takes the first letter of the first two words', () => {
     expect(detailInitials('Andrea Molina')).toBe('AM');
     expect(detailInitials('Ana María de la Cruz')).toBe('AM');
     expect(detailInitials('aguita')).toBe('A');
-    expect(detailInitials(' Ana')).toBe('A');
     expect(detailInitials('')).toBe('');
+  });
+  it('counts a leading space as an empty first word', () => {
+    expect(detailInitials(' Ana')).toBe('A');
+    expect(detailInitials(' Ana María')).toBe('A');
   });
 });
 
@@ -98,14 +101,19 @@ describe('actionLabel', () => {
     expect(actionLabel(state({ signedIn: false }))).toBe('Inicia sesión para unirte');
     expect(actionLabel(state({ signedIn: false, busy: true }))).toBe('Inicia sesión para unirte');
   });
-  it('says a moment while busy', () => {
+  it('says a moment while busy, even while going or waiting', () => {
     expect(actionLabel(state({ busy: true }))).toBe('Un momento…');
+    expect(actionLabel(state({ busy: true, going: true }))).toBe('Un momento…');
+    expect(actionLabel(state({ busy: true, waiting: true }))).toBe('Un momento…');
   });
-  it('lets going win over everything below it', () => {
+  it('lets going win over the whole series and full', () => {
     expect(actionLabel(state({ going: true, wholeOnly: true, full: true }))).toBe('Ya no voy');
   });
-  it('leaves the waitlist when waiting', () => {
+  it('leaves the waitlist when waiting, even on a whole-series session', () => {
     expect(actionLabel(state({ waiting: true }))).toBe('Salir de la lista');
+    expect(actionLabel(state({ waiting: true, wholeOnly: true, full: true }))).toBe(
+      'Salir de la lista',
+    );
   });
   it('joins the whole series before the waitlist', () => {
     expect(actionLabel(state({ wholeOnly: true, full: true }))).toBe('Unirme a toda la serie');
@@ -118,8 +126,11 @@ describe('actionLabel', () => {
   });
 });
 describe('actionHint', () => {
-  it('explains a whole-series session', () => {
+  it('explains a whole-series session, even when it is full', () => {
     expect(actionHint(state({ wholeOnly: true }))).toBe(
+      'Esta serie se toma completa. Abre la serie para unirte a todas las fechas.',
+    );
+    expect(actionHint(state({ wholeOnly: true, full: true }))).toBe(
       'Esta serie se toma completa. Abre la serie para unirte a todas las fechas.',
     );
   });
@@ -131,6 +142,9 @@ describe('actionHint', () => {
       'Dejas la sesión y tu lugar queda libre para otra persona.',
     );
     expect(actionHint(state({ waiting: true }))).toBe(
+      'Sales de la lista de espera y pierdes tu puesto.',
+    );
+    expect(actionHint(state({ waiting: true, wholeOnly: true }))).toBe(
       'Sales de la lista de espera y pierdes tu puesto.',
     );
   });
@@ -158,12 +172,15 @@ describe('actionNote', () => {
       'Está llena: entras a la lista de espera.',
     );
   });
-  it('keeps the cancel reminder when going and full together', () => {
+  it('keeps the cancel reminder when going or waiting on a full session', () => {
     expect(actionNote(state({ going: true, full: true }))).toBe(
       'Puedes cancelar hasta la hora de salida.',
     );
+    expect(actionNote(state({ waiting: true, full: true, left: 0 }))).toBe(
+      'Puedes cancelar hasta la hora de salida.',
+    );
   });
-  it('says full even when a positive count is left', () => {
+  it('lets full win over the count, even in a state the screen cannot build', () => {
     expect(actionNote(state({ full: true, left: 3 }))).toBe(
       'Está llena: entras a la lista de espera.',
     );
@@ -171,6 +188,7 @@ describe('actionNote', () => {
   it('counts the places, singular and plural', () => {
     expect(actionNote(state({ left: 3 }))).toBe('Quedan 3 lugares.');
     expect(actionNote(state({ left: 1 }))).toBe('Quedan 1 lugar.');
+    // Unreachable from the screen (left 0 means full), pinned as the contract.
     expect(actionNote(state({ left: 0 }))).toBe('Quedan 0 lugares.');
   });
   it('says anyone can go without a cap', () => {
