@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  actionHint,
+  actionLabel,
+  actionNote,
+  type ActionState,
   avatarTint,
   dayLabel,
   detailInitials,
@@ -75,5 +79,91 @@ describe('avatars', () => {
     expect(detailInitials('aguita')).toBe('A');
     expect(detailInitials(' Ana')).toBe('A');
     expect(detailInitials('')).toBe('');
+  });
+});
+
+const BASE: ActionState = {
+  signedIn: true,
+  busy: false,
+  going: false,
+  waiting: false,
+  wholeOnly: false,
+  full: false,
+  left: 5,
+};
+const state = (over: Partial<ActionState>): ActionState => ({ ...BASE, ...over });
+
+describe('actionLabel', () => {
+  it('asks to sign in first, even when busy', () => {
+    expect(actionLabel(state({ signedIn: false }))).toBe('Inicia sesión para unirte');
+    expect(actionLabel(state({ signedIn: false, busy: true }))).toBe('Inicia sesión para unirte');
+  });
+  it('says a moment while busy', () => {
+    expect(actionLabel(state({ busy: true }))).toBe('Un momento…');
+  });
+  it('lets going win over everything below it', () => {
+    expect(actionLabel(state({ going: true, wholeOnly: true, full: true }))).toBe('Ya no voy');
+  });
+  it('leaves the waitlist when waiting', () => {
+    expect(actionLabel(state({ waiting: true }))).toBe('Salir de la lista');
+  });
+  it('joins the whole series before the waitlist', () => {
+    expect(actionLabel(state({ wholeOnly: true, full: true }))).toBe('Unirme a toda la serie');
+  });
+  it('enters the waitlist when full', () => {
+    expect(actionLabel(state({ full: true }))).toBe('Entrar a la lista de espera');
+  });
+  it('just joins otherwise', () => {
+    expect(actionLabel(BASE)).toBe('Unirme');
+  });
+});
+describe('actionHint', () => {
+  it('explains a whole-series session', () => {
+    expect(actionHint(state({ wholeOnly: true }))).toBe(
+      'Esta serie se toma completa. Abre la serie para unirte a todas las fechas.',
+    );
+  });
+  it('says what leaving costs', () => {
+    expect(actionHint(state({ going: true }))).toBe(
+      'Dejas la sesión y tu lugar queda libre para otra persona.',
+    );
+    expect(actionHint(state({ going: true, wholeOnly: true }))).toBe(
+      'Dejas la sesión y tu lugar queda libre para otra persona.',
+    );
+    expect(actionHint(state({ waiting: true }))).toBe(
+      'Sales de la lista de espera y pierdes tu puesto.',
+    );
+  });
+  it('says what a full session gives', () => {
+    expect(actionHint(state({ full: true }))).toBe(
+      'La sesión está llena. Entras a la lista de espera y ocupas el lugar automáticamente si alguien cancela.',
+    );
+  });
+  it('has no hint in the base state', () => {
+    expect(actionHint(BASE)).toBeUndefined();
+  });
+  it('does not change when signed out', () => {
+    expect(actionHint(state({ signedIn: false, full: true }))).toBe(
+      'La sesión está llena. Entras a la lista de espera y ocupas el lugar automáticamente si alguien cancela.',
+    );
+  });
+});
+describe('actionNote', () => {
+  it('reminds the cancel window when going or waiting', () => {
+    expect(actionNote(state({ going: true }))).toBe('Puedes cancelar hasta la hora de salida.');
+    expect(actionNote(state({ waiting: true }))).toBe('Puedes cancelar hasta la hora de salida.');
+  });
+  it('says the session is full', () => {
+    expect(actionNote(state({ full: true, left: 0 }))).toBe(
+      'Está llena: entras a la lista de espera.',
+    );
+  });
+  it('counts the places, singular and plural', () => {
+    expect(actionNote(state({ left: 3 }))).toBe('Quedan 3 lugares.');
+    expect(actionNote(state({ left: 1 }))).toBe('Quedan 1 lugar.');
+    expect(actionNote(state({ left: 0 }))).toBe('Quedan 0 lugares.');
+  });
+  it('says anyone can go without a cap', () => {
+    expect(actionNote(state({ left: null }))).toBe('Sin cupo: puede ir quien quiera.');
   });
 });

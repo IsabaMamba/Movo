@@ -83,3 +83,60 @@ export function detailInitials(name: string): string {
     .map((part) => part.charAt(0).toUpperCase())
     .join('');
 }
+
+/** What the main button needs to know to decide its text. */
+export interface ActionState {
+  signedIn: boolean;
+  busy: boolean;
+  going: boolean;
+  waiting: boolean;
+  wholeOnly: boolean;
+  full: boolean;
+  left: number | null;
+}
+
+/** The main button's label. The order of the checks is the precedence. */
+export function actionLabel(state: ActionState): string {
+  return !state.signedIn
+    ? 'Inicia sesión para unirte'
+    : state.busy
+      ? 'Un momento…'
+      : state.going
+        ? 'Ya no voy'
+        : state.waiting
+          ? 'Salir de la lista'
+          : state.wholeOnly
+            ? 'Unirme a toda la serie'
+            : state.full
+              ? 'Entrar a la lista de espera'
+              : 'Unirme';
+}
+
+/**
+ * The label names the button; the hint names what it costs. Leaving frees a
+ * place somebody else can take, and a full session hands you a waitlist
+ * position rather than a spot. It does not depend on being signed in or busy.
+ */
+export function actionHint(state: ActionState): string | undefined {
+  return state.wholeOnly && !state.going && !state.waiting
+    ? 'Esta serie se toma completa. Abre la serie para unirte a todas las fechas.'
+    : state.going
+      ? 'Dejas la sesión y tu lugar queda libre para otra persona.'
+      : state.waiting
+        ? 'Sales de la lista de espera y pierdes tu puesto.'
+        : state.full
+          ? 'La sesión está llena. Entras a la lista de espera y ocupas el lugar automáticamente si alguien cancela.'
+          : undefined;
+}
+
+/** The note under the bottom bar buttons. */
+export function actionNote(state: ActionState): string {
+  const { left } = state;
+  return state.going || state.waiting
+    ? 'Puedes cancelar hasta la hora de salida.'
+    : state.full
+      ? 'Está llena: entras a la lista de espera.'
+      : left !== null
+        ? `Quedan ${left} ${left === 1 ? 'lugar' : 'lugares'}.`
+        : 'Sin cupo: puede ir quien quiera.';
+}
