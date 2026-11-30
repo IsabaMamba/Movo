@@ -18,7 +18,7 @@ the script again, and you act on the script's `RESULT:` line.
 
 - **The `RESULT:` line is the truth.** The agent's final message is a claim.
 - **You never do QA's job.** Do not open the app yourself to "confirm" a finding, and do not
-  edit a finding or the report.
+  edit a finding or the report. Saving QA's report verbatim (below) is not editing it.
 - **Never sweep against the hosted project.** If `preflight` fails you stop. You do not edit
   `.env`, and you do not try another address.
 - **Exit code 3 means the run is halted.** Stop and tell the user what the script reported.
@@ -68,12 +68,22 @@ First finding number: <first_finding>
 
 ### 4. Check what came back
 
+**Saving an agent's file.** Claude Code does not let a subagent write a report file, so the
+`report.md`, `retest.md`, `dev-notes.md` and `review.md` of a run come back as the agent's final
+message. You save that message, byte for byte, with the Write tool, at the path the step names,
+before you run the check that reads it. Saving is the only thing you do with it: you never
+edit, shorten, fix the frontmatter of, or add to an agent's file. If the message does not start
+with `---`, save it anyway; the check will say what is wrong and the agent gets another try.
+
+Save QA's final message to `.agents/runs/<id>/report.md`, then:
+
 ```bash
 node .agents/bin/run.mjs sweep-check
 ```
 
-- `ok: false` — invoke `qa` again with the same prompt plus the reasons verbatim. If it fails a
-  second time, show the user the reasons and ask how to proceed.
+- `ok: false` — invoke `qa` again with the same prompt plus the reasons verbatim, save its new
+  final message over `report.md`, and check again. If it fails a second time, show the user the
+  reasons and ask how to proceed.
 - `verdict: BLOCKED` — show the user "Motivo del bloqueo" from `report.md`, close, and stop.
 
 ### 5. Triage with the user

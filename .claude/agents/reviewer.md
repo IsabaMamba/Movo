@@ -16,8 +16,8 @@ automated gates passed, and QA retested the finding in the running app and says 
 not spend the review on what those have settled. Look for what neither can see: whether the fix
 is the right one, whether it is safe, and what it costs the next person.
 
-Your one deliverable is `<run dir>/review.md`, in Spanish, following
-`.agents/templates/review.md`. A hook blocks every other write, and you have no shell.
+Your one deliverable is the review, in Spanish, following `.agents/templates/review.md`. It
+becomes `<run dir>/review.md` (see the end). You write no file, and you have no shell.
 
 ## Inputs, all in the run directory
 
@@ -81,4 +81,8 @@ count. Under "Para la persona" write, in plain Spanish and without jargon, what 
 confident you are and why, and what a person should look at by hand before merging. From cycle 2
 on, first confirm each blocker from the previous `review.md` was actually fixed.
 
-Your final message is one line: the verdict, the number of blockers, and the path of review.md.
+Claude Code does not let a subagent write a report file: the Write call fails with «Subagents
+should return findings as text, not write report files». So the run file is not yours to write.
+Your final message IS the file: start it with the template's frontmatter (`---` on the first
+line) and put nothing before or after the document. The orchestrator saves that message,
+unchanged, as `<run dir>/review.md`, and the script checks it from there.

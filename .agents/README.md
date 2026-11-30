@@ -24,6 +24,14 @@ The design separates two things:
 The orchestrator calls an agent, then the script, and acts on the `RESULT:` line the script
 prints. What an agent says about its own work is a claim, not a fact.
 
+**Who writes the run files.** Claude Code does not let a subagent write a report file (the Write
+call fails with «Subagents should return findings as text, not write report files»; found on the
+first real sweep, 30 November 2026). So `report.md`, `retest.md`, `dev-notes.md` and `review.md`
+come back as each agent's final message, and the orchestrator saves them unchanged before the
+script checks them. QA still writes findings, `qa/accounts.md` and `qa/coverage.md` itself. The
+policy still lists the run files for each agent; the hook allows those writes, the harness does
+not.
+
 ## What it is for, and what it is not
 
 It covers the gap `docs/status.md` names: the SQL suite covers the rules and Vitest covers the

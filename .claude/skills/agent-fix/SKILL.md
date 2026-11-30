@@ -33,6 +33,13 @@ Every agent prompt starts with the same two lines, then only what is listed for 
 prompts this short on purpose: each agent's instructions are in its own definition, and the
 artifacts are the channel between them. Do not summarise one agent's work for another.
 
+**Saving an agent's file.** Claude Code does not let a subagent write a report file, so the
+`report.md`, `retest.md`, `dev-notes.md` and `review.md` of a run come back as the agent's final
+message. You save that message, byte for byte, with the Write tool, at the path the step names,
+before you run the check that reads it. Saving is the only thing you do with it: you never
+edit, shorten, fix the frontmatter of, or add to an agent's file. If the message does not start
+with `---`, save it anyway; the check will say what is wrong and the agent gets another try.
+
 ```
 Run id: <id>
 Run directory: .agents/runs/<id>/
@@ -62,18 +69,23 @@ Repeat until the review is approved or the script halts:
 2. Invoke `developer`, adding `Cycle: <n>`. From cycle 2 also name what to read: the previous
    `gates-<n-1>.log` if the gates failed, `retest.md` if QA said `NOT_FIXED`, or `review.md` if
    the reviewer asked for changes.
-3. `node .agents/bin/run.mjs gates` — then by `result`:
+3. Save the developer's final message to `.agents/runs/<id>/dev-notes.md`, then
+   `node .agents/bin/run.mjs gates` — then by `result`:
    - `fail` — back to 1. The developer will read the log.
    - `pass` — the work is committed and `diff.patch` is written. Continue.
 4. Invoke `qa`, adding `Mode: retest` and `Cycle: <n>`. The dev server picks the change up by
    itself; if you started the server in this session, check that it is still up first.
-5. `node .agents/bin/run.mjs retest-check`
-   - `ok: false` — the retest file is malformed; invoke `qa` again with the reasons.
+5. Save QA's final message to `.agents/runs/<id>/retest.md`, then
+   `node .agents/bin/run.mjs retest-check`
+   - `ok: false` — the retest file is malformed; invoke `qa` again with the reasons and save its
+     new message over `retest.md`.
    - `NOT_FIXED` — back to 1.
    - `FIXED` — continue.
 6. Invoke `reviewer`, adding `Cycle: <n>`.
-7. `node .agents/bin/run.mjs review-check`
-   - `ok: false` — the review is malformed; invoke `reviewer` again with the reasons.
+7. Save the reviewer's final message to `.agents/runs/<id>/review.md`, then
+   `node .agents/bin/run.mjs review-check`
+   - `ok: false` — the review is malformed; invoke `reviewer` again with the reasons and save its
+     new message over `review.md`.
    - `REQUEST_CHANGES` — if a blocker is addressed to the person (the right fix lives outside
      `src/`), show it to the user and ask what to do. Otherwise back to 1.
    - `APPROVE` — go to step 3.

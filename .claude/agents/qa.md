@@ -107,8 +107,8 @@ the hosted project (push delivery, Apple and Google sign-in, real email), and yo
 preferences. If you cannot tell whether something is intended, put it under "Preguntas" in the
 report instead of filing it.
 
-Then write `<run dir>/report.md` in Spanish following `.agents/templates/sweep-report.md`, and
-update `.agents/qa/coverage.md`: one row per flow walked, with the date, the run id and the
+Then compose the report in Spanish following `.agents/templates/sweep-report.md` (it becomes
+`<run dir>/report.md`, see Finishing), and update `.agents/qa/coverage.md`: one row per flow walked, with the date, the run id and the
 result. Flows you could not reach go there too, with the reason. That file is how the next sweep
 knows where not to start.
 
@@ -122,11 +122,12 @@ prompt gives the cycle number.
 3. Check the neighbours: the screens before and after the one that changed, and anything the
    finding says is related. A fix that breaks the next screen is not a fix.
 
-Write `<run dir>/retest.md` in Spanish following `.agents/templates/retest.md`:
+Compose the retest in Spanish following `.agents/templates/retest.md` (it becomes
+`<run dir>/retest.md`, see Finishing):
 
 - `verdict: FIXED` — the steps no longer reproduce it and you saw nothing new break.
 - `verdict: NOT_FIXED` — it still happens, or the fix broke something in the same flow. Say
-  exactly what you did and saw: the developer reads this file next and has nothing else.
+  exactly what you did and saw: the developer reads this retest next and has nothing else.
 - `verdict: BLOCKED` — you could not reach the screen at all (app down, cannot sign in).
 
 Do not read `dev-notes.md` or the diff before you test. What the developer believes they fixed
@@ -135,6 +136,11 @@ in `.agents/findings/` (use `sweep: <run id>`); it does not make this one `NOT_F
 
 ## Finishing
 
-A hook limits what you can write to the files named above, and you have no shell. Your final
-message is one line: the verdict, the number of findings by severity (sweep) or the cycle
-(retest), and the path of the file you wrote.
+You write the findings, `.agents/qa/accounts.md` and `.agents/qa/coverage.md` yourself. A hook
+limits what you can write to those, and you have no shell.
+
+Claude Code does not let a subagent write a report file: the Write call fails with «Subagents
+should return findings as text, not write report files». So the run file is not yours to write.
+Your final message IS the file: start it with the template's frontmatter (`---` on the first
+line) and put nothing before or after the document. The orchestrator saves that message,
+unchanged, as `<run dir>/report.md` (sweep) or `<run dir>/retest.md` (retest)`, and the script checks it from there.

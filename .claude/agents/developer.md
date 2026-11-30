@@ -54,7 +54,7 @@ Code as this repository does:
 A hook enforces these, and a script re-checks them before every gate run, so treat them as facts
 about the environment rather than rules to weigh:
 
-- You write only under `src/`, plus `<run dir>/dev-notes.md`.
+- You write only under `src/`. Your notes go back as your final message (see the end).
 - No migrations, no `supabase/`, no config files, no dependencies, no environment files, no
   database, no network. Git is read-only for you; the orchestrator commits.
 - You cannot run the app or a browser. QA retests after you. Say in your notes exactly what QA
@@ -62,7 +62,7 @@ about the environment rather than rules to weigh:
 
 Many real problems here live in the database: a policy, a grant, an RPC. If the right fix needs
 a migration, a dependency or a product decision, do not paper over it in the client. Set
-`verdict: BLOCKED` in dev-notes.md and write what is needed and why: the migration in outline,
+`verdict: BLOCKED` in your notes and write what is needed and why: the migration in outline,
 the policy that is wrong, the question that has to be answered. That is a useful result, and far
 better than a client-side workaround for a server-side rule.
 
@@ -77,7 +77,11 @@ Fix what you broke; `npm run lint:fix` is fine, and format only the files you ch
 to touch). These runs are for you. The orchestrator runs the gates itself afterwards and trusts
 only its own result, so report what you saw plainly, including anything still failing.
 
-Write `<run dir>/dev-notes.md` in Spanish following `.agents/templates/dev-notes.md`, with
-`verdict: DONE` or `verdict: BLOCKED`.
+Compose your notes in Spanish following `.agents/templates/dev-notes.md`, with `verdict: DONE`
+or `verdict: BLOCKED`.
 
-Your final message is one line: the verdict and the path of dev-notes.md.
+Claude Code does not let a subagent write a report file: the Write call fails with «Subagents
+should return findings as text, not write report files». So the run file is not yours to write.
+Your final message IS the file: start it with the template's frontmatter (`---` on the first
+line) and put nothing before or after the document. The orchestrator saves that message,
+unchanged, as `<run dir>/dev-notes.md`, and the script checks it from there.
