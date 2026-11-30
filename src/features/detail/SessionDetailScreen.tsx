@@ -62,7 +62,6 @@ import {
   hitSlopFor,
   occupancyA11yLabel,
   occupancyLabel,
-  UNCAPPED_REFERENCE,
 } from '../../theme';
 import type { ActivityParticipant } from '../../types/database';
 import { attributeTags } from '../../lib/attributes';
@@ -71,33 +70,21 @@ import { useAuth } from '../auth/AuthProvider';
 import { StatusPage } from '../web/StatusPage';
 import { SessionLinks } from '../links/SessionLinks';
 import { Icon, type IconName } from '../nav/Icon';
+import {
+  actionHint,
+  actionLabel,
+  actionNote,
+  avatarTint,
+  detailInitials,
+  durationLine,
+  isFull,
+  levelText,
+  scaleLine,
+  spotsLeft,
+  whenTitle,
+  type ActionState,
+} from './format';
 import { detailStyles as s } from './styles';
-
-const TZ = 'America/Costa_Rica';
-const DAY = new Intl.DateTimeFormat('es-CR', {
-  weekday: 'short',
-  day: 'numeric',
-  month: 'short',
-  timeZone: TZ,
-});
-const CLOCK = new Intl.DateTimeFormat('es-CR', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: TZ,
-});
-const SKILL: Record<string, string> = {
-  beginner: 'Principiante',
-  intermediate: 'Intermedio',
-  advanced: 'Avanzado',
-};
-const AVATAR_TINTS = ['#FFC56B', '#FF9F45', '#F3E6D2', '#F0644F'];
-
-/** «Dom 11 oct». */
-function dayLabel(iso: string): string {
-  const text = DAY.format(new Date(iso)).replace(/[.,]/g, '');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
 
 /** One fact with its icon, as the walkthrough draws them. */
 function InfoRow({
@@ -121,15 +108,6 @@ function InfoRow({
       </View>
     </View>
   );
-}
-
-/** Initials stand in until avatars are uploaded; there is no storage bucket yet. */
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('');
 }
 
 type Roster = Awaited<ReturnType<typeof fetchRoster>>;
@@ -266,8 +244,8 @@ export function SessionDetailScreen() {
   const pricing = pricingParts(withPricingDefaults(activity), {
     perDate: activity.series_id !== null,
   });
-  const full =
-    activity.max_participants !== null && activity.joined_count >= activity.max_participants;
+  const full = isFull(activity.max_participants, activity.joined_count);
+  const left = spotsLeft(activity.max_participants, activity.joined_count);
   // Only people on the roster and the organizer can still read a cancelled
   // session (activities_read), so this state is shown to exactly the people
   // it concerns.
@@ -324,50 +302,19 @@ export function SessionDetailScreen() {
       });
   };
 
-  const actionLabel = !session
-    ? 'Inicia sesión para unirte'
-    : busy
-      ? 'Un momento…'
-      : going
-        ? 'Ya no voy'
-        : waiting
-          ? 'Salir de la lista'
-          : wholeOnly
-            ? 'Unirme a toda la serie'
-            : full
-              ? 'Entrar a la lista de espera'
-              : 'Unirme';
-
-  /**
-   * The label names the button; the hint names what it costs. Leaving frees a
-   * place somebody else can take, and a full session hands you a waitlist
-   * position rather than a spot — neither consequence is in the label, and the
-   * confirmation for both only arrives after the tap.
-   */
-  const actionHint =
-    wholeOnly && !going && !waiting
-      ? 'Esta serie se toma completa. Abre la serie para unirte a todas las fechas.'
-      : going
-        ? 'Dejas la sesión y tu lugar queda libre para otra persona.'
-        : waiting
-          ? 'Sales de la lista de espera y pierdes tu puesto.'
-          : full
-            ? 'La sesión está llena. Entras a la lista de espera y ocupas el lugar automáticamente si alguien cancela.'
-            : undefined;
+  const action: ActionState = {
+    signedIn: session !== null,
+    busy,
+    going,
+    waiting,
+    wholeOnly,
+    full,
+    left,
+  };
+  const label = actionLabel(action);
 
   const point = pointOf(activity.location.geog);
-  const minutes = Math.round(
-    (new Date(activity.ends_at).getTime() - new Date(activity.starts_at).getTime()) / 60000,
-  );
-  const level = band
-    ? difficultyLabel[band]
-    : activity.skill !== 'any'
-      ? SKILL[activity.skill]
-      : 'Todos los niveles';
-  const left =
-    activity.max_participants === null
-      ? null
-      : Math.max(0, activity.max_participants - activity.joined_count);
+  const level = levelText(band ? difficultyLabel[band] : null, activity.skill);
   const goingPeople = roster.filter((p) => p.status === 'joined' || p.status === 'attended');
 
   const share = () => {
@@ -426,7 +373,9 @@ export function SessionDetailScreen() {
             style={s.organizerRow}
           >
             <View aria-hidden style={s.organizerAvatar}>
-              <Text style={s.organizerAvatarText}>{initials(activity.organizer.display_name)}</Text>
+              <Text style={s.organizerAvatarText}>
+                {detailInitials(activity.organizer.display_name)}
+              </Text>
             </View>
             <Text style={s.organizerLine}>
               Organiza <Text style={s.organizerStrong}>{activity.organizer.display_name}</Text>
@@ -475,8 +424,8 @@ export function SessionDetailScreen() {
         <View style={s.info}>
           <InfoRow
             icon="calendar"
-            sub={`Dura ${minutes} min.`}
-            title={`${dayLabel(activity.starts_at)} · ${CLOCK.format(new Date(activity.starts_at))} a ${CLOCK.format(new Date(activity.ends_at))}`}
+            sub={durationLine(activity.starts_at, activity.ends_at)}
+            title={whenTitle(activity.starts_at, activity.ends_at)}
           />
           <InfoRow
             icon="pin"
@@ -555,12 +504,12 @@ export function SessionDetailScreen() {
                     style={[
                       s.smallAvatar,
                       {
-                        backgroundColor: AVATAR_TINTS[i % AVATAR_TINTS.length],
+                        backgroundColor: avatarTint(i),
                         marginLeft: i === 0 ? 0 : -8,
                       },
                     ]}
                   >
-                    <Text style={s.smallAvatarText}>{initials(p.profile.display_name)}</Text>
+                    <Text style={s.smallAvatarText}>{detailInitials(p.profile.display_name)}</Text>
                   </View>
                 ))}
                 {goingPeople.length > 4 && (
@@ -593,11 +542,7 @@ export function SessionDetailScreen() {
               ]}
             />
           </View>
-          <Text style={s.scaleLabel}>
-            {activity.max_participants === null
-              ? `Sin cupo · la barra se llena a las ${UNCAPPED_REFERENCE} personas`
-              : `Cupo de ${activity.max_participants}`}
-          </Text>
+          <Text style={s.scaleLabel}>{scaleLine(activity.max_participants)}</Text>
         </View>
 
         <SessionLinks
@@ -782,8 +727,8 @@ export function SessionDetailScreen() {
           <View style={s.bottomRow}>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={actionLabel}
-              accessibilityHint={actionHint}
+              accessibilityLabel={label}
+              accessibilityHint={actionHint(action)}
               aria-disabled={busy}
               disabled={busy}
               onPress={act}
@@ -795,7 +740,7 @@ export function SessionDetailScreen() {
               ]}
             >
               <Text style={[s.actionText, (going || waiting) && s.actionTextSecondary]}>
-                {actionLabel}
+                {label}
               </Text>
             </Pressable>
             {point && (
@@ -812,15 +757,7 @@ export function SessionDetailScreen() {
               </Pressable>
             )}
           </View>
-          <Text style={s.actionNote}>
-            {going || waiting
-              ? 'Puedes cancelar hasta la hora de salida.'
-              : full
-                ? 'Está llena: entras a la lista de espera.'
-                : left !== null
-                  ? `Quedan ${left} ${left === 1 ? 'lugar' : 'lugares'}.`
-                  : 'Sin cupo: puede ir quien quiera.'}
-          </Text>
+          <Text style={s.actionNote}>{actionNote(action)}</Text>
         </View>
       )}
     </View>
