@@ -41,6 +41,7 @@ import {
   Pressable,
   ScrollView,
   Share,
+  StyleSheet,
   Text,
   TextInput,
   View,
@@ -139,7 +140,8 @@ function Row({
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={value ? `${label}, ${value}` : label}
-        style={[p.row, last && p.rowLast]}
+        // Flattened: <Link asChild> (expo-router Slot) throws on an array style.
+        style={StyleSheet.flatten([p.row, last && p.rowLast])}
       >
         <RowBody icon={icon} label={label} sub={sub} value={value} />
       </Pressable>
